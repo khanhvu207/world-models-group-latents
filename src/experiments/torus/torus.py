@@ -26,33 +26,34 @@ from mpl_toolkits.mplot3d import proj3d
 # plt.rcParams['font.family'] = 'serif'
 
 # Adjust rcParams for custom background colors
-plt.rcParams['figure.facecolor'] = '#ffffff'  # White for figure background
-plt.rcParams['axes.facecolor'] = '#ffffff'    # White for axes background
-plt.rcParams['axes.edgecolor'] = 'black'      # Black border around axes
-plt.rcParams['grid.color'] = '#d3d3d3'        # Light gray grid lines
-plt.rcParams['grid.alpha'] = 0.8  
+plt.rcParams["figure.facecolor"] = "#ffffff"  # White for figure background
+plt.rcParams["axes.facecolor"] = "#ffffff"  # White for axes background
+plt.rcParams["axes.edgecolor"] = "black"  # Black border around axes
+plt.rcParams["grid.color"] = "#d3d3d3"  # Light gray grid lines
+plt.rcParams["grid.alpha"] = 0.8
 
-plt.rcParams['lines.linewidth'] = 0.5
-plt.rcParams['axes.edgecolor'] = 'black'
-plt.rcParams['axes.linewidth'] = 0.5
+plt.rcParams["lines.linewidth"] = 0.5
+plt.rcParams["axes.edgecolor"] = "black"
+plt.rcParams["axes.linewidth"] = 0.5
 # Set global font size and weight
-plt.rcParams['font.size'] = 14  # Set font size to 11
-plt.rcParams['font.weight'] = 'bold'  # Set font weight to bold
+plt.rcParams["font.size"] = 14  # Set font size to 11
+plt.rcParams["font.weight"] = "bold"  # Set font weight to bold
 
 # Apply to axes titles, labels, and ticks
-plt.rcParams['axes.titlesize'] = 14
-plt.rcParams['axes.titleweight'] = 'bold'
-plt.rcParams['axes.labelsize'] = 14
-plt.rcParams['axes.labelweight'] = 'bold'
-plt.rcParams['xtick.labelsize'] = 14
-plt.rcParams['ytick.labelsize'] = 14
+plt.rcParams["axes.titlesize"] = 14
+plt.rcParams["axes.titleweight"] = "bold"
+plt.rcParams["axes.labelsize"] = 14
+plt.rcParams["axes.labelweight"] = "bold"
+plt.rcParams["xtick.labelsize"] = 14
+plt.rcParams["ytick.labelsize"] = 14
 
 # Apply to figure titles
-plt.rcParams['figure.titlesize'] = 16
-plt.rcParams['figure.titleweight'] = 'bold'
+plt.rcParams["figure.titlesize"] = 16
+plt.rcParams["figure.titleweight"] = "bold"
 
 # Add tight spacing for ICML figures
 # plt.rcParams['figure.autolayout'] = True  # Avoid clipping and wasted space
+
 
 def set_seed(seed):
     # random.seed(seed)
@@ -265,7 +266,7 @@ class WorldModel:
         #     c, c[torch.randperm(batch_size)], C=4.0
         # )
         # entropy_loss += self._compute_entropy_loss(
-            # s, s[torch.randperm(batch_size)], C=4.0
+        # s, s[torch.randperm(batch_size)], C=4.0
         # )
         # entropy_loss += self._compute_entropy_loss(c, next_c, C=5.0)
         # entropy_loss += self._compute_entropy_loss(s[act1_indices], next_s[act1_indices], C=5.0)
@@ -325,10 +326,10 @@ class WorldModel:
 
         for param_group in self.encoder_optimizer.param_groups:
             param_group["lr"] = new_lr
-        
+
         linear_decay_scale = 1.0 - fraction_done * (1.0 - min_lr / self.transition_lr)
         new_lr = self.transition_lr * linear_decay_scale
-        
+
         for param_group in self.transition_optimizer.param_groups:
             param_group["lr"] = new_lr
 
@@ -344,10 +345,14 @@ class WorldModel:
                 "GradNorm/Transition", transition_grad_norm, cur_step
             )
 
-            eval_hits_at_k, eval_mmr = self._measure_performance(self.env.disabled_transition)
+            eval_hits_at_k, eval_mmr = self._measure_performance(
+                self.env.disabled_transition
+            )
             self.writer.add_scalar("Eval/MMR", eval_mmr, cur_step)
 
-            train_hits_at_k, train_mmr = self._measure_performance(self.env.enabled_transition)
+            train_hits_at_k, train_mmr = self._measure_performance(
+                self.env.enabled_transition
+            )
             self.writer.add_scalar("Train/MMR", train_mmr, cur_step)
 
             print(
@@ -358,21 +363,25 @@ class WorldModel:
             sys.stdout.flush()
 
             # Log to a DataFrame
-            new_row = pd.DataFrame([{
-                "Step": cur_step,
-                "Lr": new_lr,
-                "Loss": loss.item(),
-                "TransitionLoss": transition_loss.item(),
-                "EntropyLoss": entropy_loss.item(),
-                "IdentityLoss": identity_loss.item(),
-                "HypercubeLoss": hypercube_loss.item(),
-                "Train_MMR": train_mmr,
-                "Train_H@1": train_hits_at_k[1],
-                "Train_H@5": train_hits_at_k[5],
-                "Eval_MMR": eval_mmr,
-                "Eval_H@1": eval_hits_at_k[1],
-                "Eval_H@5": eval_hits_at_k[5],
-            }])
+            new_row = pd.DataFrame(
+                [
+                    {
+                        "Step": cur_step,
+                        "Lr": new_lr,
+                        "Loss": loss.item(),
+                        "TransitionLoss": transition_loss.item(),
+                        "EntropyLoss": entropy_loss.item(),
+                        "IdentityLoss": identity_loss.item(),
+                        "HypercubeLoss": hypercube_loss.item(),
+                        "Train_MMR": train_mmr,
+                        "Train_H@1": train_hits_at_k[1],
+                        "Train_H@5": train_hits_at_k[5],
+                        "Eval_MMR": eval_mmr,
+                        "Eval_H@1": eval_hits_at_k[1],
+                        "Eval_H@5": eval_hits_at_k[5],
+                    }
+                ]
+            )
 
             self.df = pd.concat([self.df, new_row], ignore_index=True)
 
@@ -419,12 +428,12 @@ class WorldModel:
         # Ref: https://arxiv.org/pdf/1911.12247 (Appendix C)
         # Metric:
         #   - Hits @ Rank K
-        #   - Mean Reciprocal Rank (MMR) 
+        #   - Mean Reciprocal Rank (MMR)
         dist_matrix = torch.cdist(x_hat, next_x, p=2)
         dist_matrix_diag = torch.diag(dist_matrix).unsqueeze(-1)
         dist_matrix_augmented = torch.cat([dist_matrix_diag, dist_matrix], dim=1)
         sorted_indices = torch.argsort(dist_matrix_augmented, dim=1, stable=True)
-        
+
         mmr = 0
         hits_at_k = defaultdict(float)
         for i in range(len(transitions)):
@@ -441,7 +450,7 @@ class WorldModel:
 
         for k in [1, 5, 10]:
             hits_at_k[k] /= len(transitions)
-        
+
         mmr /= len(transitions)
         return hits_at_k, mmr
 
@@ -462,7 +471,7 @@ class WorldModel:
             self.log_dir = os.path.join(log_dir, timestamp)
             # Create the log file
             os.makedirs(self.log_dir, exist_ok=True)
-            self.log_file = open(os.path.join(self.log_dir, "output.log"), 'w')
+            self.log_file = open(os.path.join(self.log_dir, "output.log"), "w")
             sys.stdout = self.log_file
             sys.stderr = self.log_file
             self.writer = SummaryWriter(log_dir=self.log_dir)
@@ -490,8 +499,10 @@ class WorldModel:
             if step % eval_every == 0:
                 self.evaluate(step)
 
-            self.learn(step, max_steps=max_steps, batch_size=batch_size, log_every=log_every)
-        
+            self.learn(
+                step, max_steps=max_steps, batch_size=batch_size, log_every=log_every
+            )
+
         if log_dir is not None:
             self.log_file.close()
             self.writer.close()
@@ -507,13 +518,15 @@ class TorusEnvV2:
         self.move_actions = [[0, 1], [1, 0]]
         self.num_actions = 2  # 0: Go right, 1: Go down
         self.seed = seed
-        random.seed(self.seed) # Fixed seed
+        random.seed(self.seed)  # Fixed seed
 
         self.all_states = self._get_all_states()
         self.valid_transitions = self._get_all_valid_transitions()
         print("Number of valid transitions: ", len(self.valid_transitions))
 
-        self.disabled_transition_indices = self._get_disabled_indices(pct_transitions_disabled=pct_transitions_disabled)
+        self.disabled_transition_indices = self._get_disabled_indices(
+            pct_transitions_disabled=pct_transitions_disabled
+        )
         self.disabled_transition = [
             self.valid_transitions[i] for i in self.disabled_transition_indices
         ]
@@ -550,14 +563,10 @@ class TorusEnvV2:
                 # Assume that the agent state is [x, y]
 
                 # Attempt to do action 0 (go right)
-                valid_transitions.append(
-                    ([x, y], 0, [x, (y + 1) % self.size])
-                )
+                valid_transitions.append(([x, y], 0, [x, (y + 1) % self.size]))
 
                 # Attempt to do action 1 (go down)
-                valid_transitions.append(
-                    ([x, y], 1, [(x + 1) % self.size, y])
-                )
+                valid_transitions.append(([x, y], 1, [(x + 1) % self.size, y]))
 
         return valid_transitions
 
@@ -654,24 +663,36 @@ class TorusEnvV2:
 
         for state in self.all_states:
             x, y = state
-            z = world_model.encoder(self._onehot_encode(state).unsqueeze(0)).detach().numpy()
+            z = (
+                world_model.encoder(self._onehot_encode(state).unsqueeze(0))
+                .detach()
+                .numpy()
+            )
             z = np.remainder(z, 2 * np.pi)
             ax.plot(z[0, 0].item(), z[0, 1].item(), "o", color="black")
-            
+
             for a in range(self.num_actions):
                 next_state = state.copy()
                 if a == 0:
                     next_state[1] = (y + 1) % self.size
                 else:
                     next_state[0] = (x + 1) % self.size
-                
-                is_unseen = ((state, a, next_state) in self.disabled_transition)
-                
-                next_z = world_model.encoder(self._onehot_encode(next_state).unsqueeze(0)).detach().numpy()
+
+                is_unseen = (state, a, next_state) in self.disabled_transition
+
+                next_z = (
+                    world_model.encoder(self._onehot_encode(next_state).unsqueeze(0))
+                    .detach()
+                    .numpy()
+                )
                 next_z = np.remainder(next_z, 2 * np.pi)
                 action_onehot = torch.zeros(1, self.num_actions)
                 action_onehot[0, a] = 1
-                d = world_model.transition_model(torch.tensor(z), action_onehot).detach().numpy()
+                d = (
+                    world_model.transition_model(torch.tensor(z), action_onehot)
+                    .detach()
+                    .numpy()
+                )
                 pred_z = z + d
                 pred_z_mod = np.remainder(pred_z, 2 * np.pi)
 
@@ -697,32 +718,40 @@ class TorusEnvV2:
                 )
 
         legend_tr_arrow = patches.FancyArrowPatch(
-            (0, 0), (1, 0), color="black", label="Seen transition",
-            arrowstyle=arrowstyle
+            (0, 0),
+            (1, 0),
+            color="black",
+            label="Seen transition",
+            arrowstyle=arrowstyle,
         )
         legend_gd_arrow = patches.FancyArrowPatch(
-            (0, 0), (1, 0), color="red", label="Unseen transition",
-            arrowstyle=arrowstyle
+            (0, 0),
+            (1, 0),
+            color="red",
+            label="Unseen transition",
+            arrowstyle=arrowstyle,
         )
         # ax.legend(
-        #     handles=[legend_tr_arrow, legend_gd_arrow], 
-        #     loc="upper right", 
+        #     handles=[legend_tr_arrow, legend_gd_arrow],
+        #     loc="upper right",
         #     fontsize=16,
         #     bbox_to_anchor=(1.15, 1),  # Coordinates to position outside the plot
         #     borderaxespad=0.  # Padding between the axes and legend
         # )
         ax.legend(
-            handles=[legend_tr_arrow, legend_gd_arrow], 
-            loc="lower center", 
+            handles=[legend_tr_arrow, legend_gd_arrow],
+            loc="lower center",
             fontsize=16,
             bbox_to_anchor=(0.5, -0.15),  # Coordinates to position outside the plot
             borderaxespad=0.0,  # Padding between the axes and legend
-            ncol=2, 
+            ncol=2,
             frameon=False,
         )
 
         plt.tight_layout()
-        plt.savefig(os.path.join(world_model.log_dir, f"latent-{cur_step}.pdf"), dpi=200)
+        plt.savefig(
+            os.path.join(world_model.log_dir, f"latent-{cur_step}.pdf"), dpi=200
+        )
 
 
 def main(
@@ -739,11 +768,12 @@ def main(
 ):
     env = TorusEnvV2(size=5, seed=42, pct_transitions_disabled=pct_transitions_disabled)
     disabled_indicies = env.disabled_transition_indices
-    print(f"Number of disabled transitions: {len(disabled_indicies)}/{len(env.valid_transitions)}")
+    print(
+        f"Number of disabled transitions: {len(disabled_indicies)}/{len(env.valid_transitions)}"
+    )
     for i in disabled_indicies:
         state, action, next_state = env.valid_transitions[i]
         print(state, action, next_state)
-
 
     set_seed(seed)
     world_model = WorldModel(
@@ -762,7 +792,7 @@ def main(
         log_dir=log_dir,
         log_every=100,
     )
-    
+
 
 if __name__ == "__main__":
     from fire import Fire

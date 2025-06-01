@@ -540,11 +540,17 @@ class WorldModel:
             abs_state = torch.remainder(abs_state, 2 * np.pi)
             abs_next_state = torch.remainder(abs_next_state, 2 * np.pi)
             abs_state = torch.cat(
-                [self._place_z_on_circle(abs_state[:, 0]), self._place_z_on_circle(abs_state[:, 1])],
+                [
+                    self._place_z_on_circle(abs_state[:, 0]),
+                    self._place_z_on_circle(abs_state[:, 1]),
+                ],
                 dim=1,
             )
             abs_next_state = torch.cat(
-                [self._place_z_on_circle(abs_next_state[:, 0]), self._place_z_on_circle(abs_next_state[:, 1])],
+                [
+                    self._place_z_on_circle(abs_next_state[:, 0]),
+                    self._place_z_on_circle(abs_next_state[:, 1]),
+                ],
                 dim=1,
             )
 
@@ -769,7 +775,9 @@ class TorusEnvV2:
 
     def sample_batch_transition(self, batch_size=8, enabled_invalid=False):
         # Randomly sample a batch of transitions
-        sampled_transitions = self.sample_transition(k=batch_size, enabled_invalid=enabled_invalid)
+        sampled_transitions = self.sample_transition(
+            k=batch_size, enabled_invalid=enabled_invalid
+        )
         return self._convert_transitions_to_tensors(sampled_transitions)
 
     @torch.inference_mode()
@@ -847,7 +855,13 @@ class TorusEnvV2:
 
                 reward = self.reward_map[next_state[0], next_state[1]]
                 done = True if next_state == self.goal_state else False
-                is_unseen = (state, a, next_state, reward, done) in self.disabled_transition
+                is_unseen = (
+                    state,
+                    a,
+                    next_state,
+                    reward,
+                    done,
+                ) in self.disabled_transition
 
                 next_z = (
                     world_model.encoder(self._onehot_encode(next_state).unsqueeze(0))

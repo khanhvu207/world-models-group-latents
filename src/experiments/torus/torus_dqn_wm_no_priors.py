@@ -253,10 +253,12 @@ class WorldModel:
         z_hat = z + d
 
         transition_loss = self._compute_infonce_loss(z_hat, next_z)
-        hypercube_loss = self._compute_hypercube_loss(z_hat, r=1.0) + self._compute_hinge_loss(z, next_z, margin=0.3)
+        hypercube_loss = self._compute_hypercube_loss(
+            z_hat, r=1.0
+        ) + self._compute_hinge_loss(z, next_z, margin=0.3)
         randperm_z = torch.randperm(z.size(0))
         entropy_loss = self._compute_entropy_loss(z, z[randperm_z, :], C=5.0)
-        identity_loss = torch.tensor(0.0) 
+        identity_loss = torch.tensor(0.0)
 
         # Total loss
         loss = transition_loss + entropy_loss + identity_loss + hypercube_loss
@@ -291,10 +293,10 @@ class WorldModel:
 
         for param_group in self.encoder_optimizer.param_groups:
             param_group["lr"] = new_lr
-        
+
         linear_decay_scale = 1.0 - fraction_done * (1.0 - min_lr / self.transition_lr)
         new_lr = self.transition_lr * linear_decay_scale
-        
+
         for param_group in self.transition_optimizer.param_groups:
             param_group["lr"] = new_lr
 
@@ -313,7 +315,9 @@ class WorldModel:
             # eval_hits_at_k, eval_mmr = self._measure_performance(self.env.disabled_transition)
             # self.writer.add_scalar("Eval/MMR", eval_mmr, cur_step)
 
-            train_hits_at_k, train_mmr = self._measure_performance(self.env.enabled_transition)
+            train_hits_at_k, train_mmr = self._measure_performance(
+                self.env.enabled_transition
+            )
             self.writer.add_scalar("Train/MMR", train_mmr, cur_step)
 
             print(
@@ -324,21 +328,25 @@ class WorldModel:
             sys.stdout.flush()
 
             # Log to a DataFrame
-            new_row = pd.DataFrame([{
-                "Step": cur_step,
-                "Lr": new_lr,
-                "Loss": loss.item(),
-                "TransitionLoss": transition_loss.item(),
-                "EntropyLoss": entropy_loss.item(),
-                "IdentityLoss": identity_loss.item(),
-                "HypercubeLoss": hypercube_loss.item(),
-                "Train_MMR": train_mmr,
-                "Train_H@1": train_hits_at_k[1],
-                "Train_H@5": train_hits_at_k[5],
-                # "Eval_MMR": eval_mmr,
-                # "Eval_H@1": eval_hits_at_k[1],
-                # "Eval_H@5": eval_hits_at_k[5],
-            }])
+            new_row = pd.DataFrame(
+                [
+                    {
+                        "Step": cur_step,
+                        "Lr": new_lr,
+                        "Loss": loss.item(),
+                        "TransitionLoss": transition_loss.item(),
+                        "EntropyLoss": entropy_loss.item(),
+                        "IdentityLoss": identity_loss.item(),
+                        "HypercubeLoss": hypercube_loss.item(),
+                        "Train_MMR": train_mmr,
+                        "Train_H@1": train_hits_at_k[1],
+                        "Train_H@5": train_hits_at_k[5],
+                        # "Eval_MMR": eval_mmr,
+                        # "Eval_H@1": eval_hits_at_k[1],
+                        # "Eval_H@5": eval_hits_at_k[5],
+                    }
+                ]
+            )
 
             self.wm_df = pd.concat([self.wm_df, new_row], ignore_index=True)
 
@@ -348,8 +356,8 @@ class WorldModel:
     @torch.inference_mode()
     def _measure_performance(self, transitions):
         batch_size = len(transitions)
-        state, action, next_state, reward, done = self.env._convert_transitions_to_tensors(
-            transitions
+        state, action, next_state, reward, done = (
+            self.env._convert_transitions_to_tensors(transitions)
         )
         action_onehot = torch.zeros(batch_size, self.env.num_actions)
         action_onehot.scatter_(1, action, 1)
@@ -365,18 +373,18 @@ class WorldModel:
         # enable_transitions = self.env.enabled_transition
         # _, _, train_next_states = self.env._convert_transitions_to_tensors(enable_transitions)
         # train_next_z = self.encoder(train_next_states)
-        # train_next_x = train_next_z 
+        # train_next_x = train_next_z
 
         # Compute the ranking-based score
         # Ref: https://arxiv.org/pdf/1911.12247 (Appendix C)
         # Metric:
         #   - Hits @ Rank K
-        #   - Mean Reciprocal Rank (MMR) 
+        #   - Mean Reciprocal Rank (MMR)
         dist_matrix = torch.cdist(x_hat, next_x, p=2)
         dist_matrix_diag = torch.diag(dist_matrix).unsqueeze(-1)
         dist_matrix_augmented = torch.cat([dist_matrix_diag, dist_matrix], dim=1)
         sorted_indices = torch.argsort(dist_matrix_augmented, dim=1, stable=True)
-        
+
         mmr = 0
         hits_at_k = defaultdict(float)
         for i in range(len(transitions)):
@@ -393,7 +401,7 @@ class WorldModel:
 
         for k in [1, 5, 10]:
             hits_at_k[k] /= len(transitions)
-        
+
         mmr /= len(transitions)
         return hits_at_k, mmr
 
@@ -679,7 +687,9 @@ class TorusEnvV2:
 
     def sample_batch_transition(self, batch_size=8, enable_invalid=False):
         # Randomly sample a batch of transitions
-        sampled_transitions = self.sample_transition(k=batch_size, enable_invalid=enable_invalid)
+        sampled_transitions = self.sample_transition(
+            k=batch_size, enable_invalid=enable_invalid
+        )
         return self._convert_transitions_to_tensors(sampled_transitions)
 
     @torch.inference_mode()
@@ -740,24 +750,42 @@ class TorusEnvV2:
 
         for state in self.all_states:
             x, y = state
-            z = world_model.encoder(self._onehot_encode(state).unsqueeze(0)).detach().numpy()
+            z = (
+                world_model.encoder(self._onehot_encode(state).unsqueeze(0))
+                .detach()
+                .numpy()
+            )
             ax.plot(z[0, 0].item(), z[0, 1].item(), "o", color="black")
-            
+
             for a in range(self.num_actions):
                 next_state = state.copy()
                 if a == 0:
                     next_state[1] = (y + 1) % self.size
                 else:
                     next_state[0] = (x + 1) % self.size
-                
+
                 reward = self.reward_map[next_state[0], next_state[1]]
                 done = True if next_state == self.goal_state else False
-                is_unseen = ((state, a, next_state, reward, done) in self.disabled_transition)
-                
-                next_z = world_model.encoder(self._onehot_encode(next_state).unsqueeze(0)).detach().numpy()
+                is_unseen = (
+                    state,
+                    a,
+                    next_state,
+                    reward,
+                    done,
+                ) in self.disabled_transition
+
+                next_z = (
+                    world_model.encoder(self._onehot_encode(next_state).unsqueeze(0))
+                    .detach()
+                    .numpy()
+                )
                 action_onehot = torch.zeros(1, self.num_actions)
                 action_onehot[0, a] = 1
-                d = world_model.transition_model(torch.tensor(z), action_onehot).detach().numpy()
+                d = (
+                    world_model.transition_model(torch.tensor(z), action_onehot)
+                    .detach()
+                    .numpy()
+                )
                 pred_z = z + d
 
                 ax.add_patch(
@@ -766,37 +794,45 @@ class TorusEnvV2:
                         (pred_z[0, 0].item(), pred_z[0, 1].item()),
                         connectionstyle=connectionstyle,
                         linestyle="-",
-                        **(kw_unseen if is_unseen else kw)
+                        **(kw_unseen if is_unseen else kw),
                     )
                 )
 
         legend_tr_arrow = patches.FancyArrowPatch(
-            (0, 0), (1, 0), color="black", label="Seen transition",
-            arrowstyle=arrowstyle
+            (0, 0),
+            (1, 0),
+            color="black",
+            label="Seen transition",
+            arrowstyle=arrowstyle,
         )
         legend_gd_arrow = patches.FancyArrowPatch(
-            (0, 0), (1, 0), color="red", label="Unseen transition",
-            arrowstyle=arrowstyle
+            (0, 0),
+            (1, 0),
+            color="red",
+            label="Unseen transition",
+            arrowstyle=arrowstyle,
         )
         # ax.legend(
-        #     handles=[legend_tr_arrow, legend_gd_arrow], 
-        #     loc="upper right", 
+        #     handles=[legend_tr_arrow, legend_gd_arrow],
+        #     loc="upper right",
         #     fontsize=16,
         #     bbox_to_anchor=(1.15, 1),  # Coordinates to position outside the plot
         #     borderaxespad=0.  # Padding between the axes and legend
         # )
         ax.legend(
-            handles=[legend_tr_arrow, legend_gd_arrow], 
-            loc="lower center", 
+            handles=[legend_tr_arrow, legend_gd_arrow],
+            loc="lower center",
             fontsize=16,
             bbox_to_anchor=(0.5, -0.15),  # Coordinates to position outside the plot
             borderaxespad=0.0,  # Padding between the axes and legend
-            ncol=2, 
+            ncol=2,
             frameon=False,
         )
 
         plt.tight_layout()
-        plt.savefig(os.path.join(world_model.log_dir, f"latent-{cur_step}.pdf"), dpi=200)
+        plt.savefig(
+            os.path.join(world_model.log_dir, f"latent-{cur_step}.pdf"), dpi=200
+        )
 
 
 def main(

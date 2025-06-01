@@ -26,30 +26,31 @@ from mpl_toolkits.mplot3d import proj3d
 # plt.rcParams['font.family'] = 'serif'
 
 # Adjust rcParams for custom background colors
-plt.rcParams['figure.facecolor'] = '#ffffff'  # White for figure background
-plt.rcParams['axes.facecolor'] = '#ffffff'    # White for axes background
-plt.rcParams['axes.edgecolor'] = 'black'      # Black border around axes
-plt.rcParams['grid.color'] = '#d3d3d3'        # Light gray grid lines
-plt.rcParams['grid.alpha'] = 0.8  
+plt.rcParams["figure.facecolor"] = "#ffffff"  # White for figure background
+plt.rcParams["axes.facecolor"] = "#ffffff"  # White for axes background
+plt.rcParams["axes.edgecolor"] = "black"  # Black border around axes
+plt.rcParams["grid.color"] = "#d3d3d3"  # Light gray grid lines
+plt.rcParams["grid.alpha"] = 0.8
 
-plt.rcParams['lines.linewidth'] = 0.5
-plt.rcParams['axes.edgecolor'] = 'black'
-plt.rcParams['axes.linewidth'] = 0.5
+plt.rcParams["lines.linewidth"] = 0.5
+plt.rcParams["axes.edgecolor"] = "black"
+plt.rcParams["axes.linewidth"] = 0.5
 # Set global font size and weight
-plt.rcParams['font.size'] = 18  # Set font size
-plt.rcParams['font.weight'] = 'bold'  # Set font weight to bold
+plt.rcParams["font.size"] = 18  # Set font size
+plt.rcParams["font.weight"] = "bold"  # Set font weight to bold
 
 # Apply to axes titles, labels, and ticks
-plt.rcParams['axes.titlesize'] = 22
-plt.rcParams['axes.titleweight'] = 'bold'
-plt.rcParams['axes.labelsize'] = 18
-plt.rcParams['axes.labelweight'] = 'bold'
-plt.rcParams['xtick.labelsize'] = 18
-plt.rcParams['ytick.labelsize'] = 18
+plt.rcParams["axes.titlesize"] = 22
+plt.rcParams["axes.titleweight"] = "bold"
+plt.rcParams["axes.labelsize"] = 18
+plt.rcParams["axes.labelweight"] = "bold"
+plt.rcParams["xtick.labelsize"] = 18
+plt.rcParams["ytick.labelsize"] = 18
 
 # Apply to figure titles
-plt.rcParams['figure.titlesize'] = 20
-plt.rcParams['figure.titleweight'] = 'bold'
+plt.rcParams["figure.titlesize"] = 20
+plt.rcParams["figure.titleweight"] = "bold"
+
 
 def set_seed(seed):
     # random.seed(seed)
@@ -102,6 +103,7 @@ class TransitionModel(nn.Module):
         x = self.fc2(x)
         return x
 
+
 class QNetwork(nn.Module):
     def __init__(self, input_dim, hidden_dim, output_dim):
         super(QNetwork, self).__init__()
@@ -123,6 +125,7 @@ class QNetwork(nn.Module):
         x = self.g(x)
         x = self.fc3(x)
         return x
+
 
 class WorldModel:
     def __init__(
@@ -162,7 +165,7 @@ class WorldModel:
             momentum=momentum,
             weight_decay=weight_decay,
         )
-        
+
         self.q_network = QNetwork(
             input_dim=latent_dim,
             hidden_dim=32,
@@ -178,7 +181,6 @@ class WorldModel:
             lr=q_lr,
             weight_decay=weight_decay,
         )
-
 
     def _place_z_on_circle(self, z, r=1.0):
         x = torch.cos(z) * r
@@ -244,7 +246,9 @@ class WorldModel:
         z_hat = z + d
 
         transition_loss = self._compute_infonce_loss(z_hat, next_z)
-        hypercube_loss = self._compute_hypercube_loss(z_hat, r=1.0) + self._compute_hinge_loss(z, next_z, margin=0.3)
+        hypercube_loss = self._compute_hypercube_loss(
+            z_hat, r=1.0
+        ) + self._compute_hinge_loss(z, next_z, margin=0.3)
         randperm_z = torch.randperm(z.size(0))
         entropy_loss = self._compute_entropy_loss(z, z[randperm_z, :], C=5.0)
         identity_loss = torch.tensor(0.0)
@@ -282,10 +286,10 @@ class WorldModel:
 
         for param_group in self.encoder_optimizer.param_groups:
             param_group["lr"] = new_lr
-        
+
         linear_decay_scale = 1.0 - fraction_done * (1.0 - min_lr / self.transition_lr)
         new_lr = self.transition_lr * linear_decay_scale
-        
+
         for param_group in self.transition_optimizer.param_groups:
             param_group["lr"] = new_lr
 
@@ -304,7 +308,9 @@ class WorldModel:
             # eval_hits_at_k, eval_mmr = self._measure_performance(self.env.disabled_transition)
             # self.writer.add_scalar("Eval/MMR", eval_mmr, cur_step)
 
-            train_hits_at_k, train_mmr = self._measure_performance(self.env.enabled_transition)
+            train_hits_at_k, train_mmr = self._measure_performance(
+                self.env.enabled_transition
+            )
             self.writer.add_scalar("Train/MMR", train_mmr, cur_step)
 
             print(
@@ -315,21 +321,25 @@ class WorldModel:
             sys.stdout.flush()
 
             # Log to a DataFrame
-            new_row = pd.DataFrame([{
-                "Step": cur_step,
-                "Lr": new_lr,
-                "Loss": loss.item(),
-                "TransitionLoss": transition_loss.item(),
-                "EntropyLoss": entropy_loss.item(),
-                "IdentityLoss": identity_loss.item(),
-                "HypercubeLoss": hypercube_loss.item(),
-                "Train_MMR": train_mmr,
-                "Train_H@1": train_hits_at_k[1],
-                "Train_H@5": train_hits_at_k[5],
-                # "Eval_MMR": eval_mmr,
-                # "Eval_H@1": eval_hits_at_k[1],
-                # "Eval_H@5": eval_hits_at_k[5],
-            }])
+            new_row = pd.DataFrame(
+                [
+                    {
+                        "Step": cur_step,
+                        "Lr": new_lr,
+                        "Loss": loss.item(),
+                        "TransitionLoss": transition_loss.item(),
+                        "EntropyLoss": entropy_loss.item(),
+                        "IdentityLoss": identity_loss.item(),
+                        "HypercubeLoss": hypercube_loss.item(),
+                        "Train_MMR": train_mmr,
+                        "Train_H@1": train_hits_at_k[1],
+                        "Train_H@5": train_hits_at_k[5],
+                        # "Eval_MMR": eval_mmr,
+                        # "Eval_H@1": eval_hits_at_k[1],
+                        # "Eval_H@5": eval_hits_at_k[5],
+                    }
+                ]
+            )
 
             self.wm_df = pd.concat([self.wm_df, new_row], ignore_index=True)
 
@@ -348,8 +358,8 @@ class WorldModel:
             return hits_at_k, mmr
 
         batch_size = len(transitions)
-        state, action, next_state, reward, done = self.env._convert_transitions_to_tensors(
-            transitions
+        state, action, next_state, reward, done = (
+            self.env._convert_transitions_to_tensors(transitions)
         )
         action_onehot = torch.zeros(batch_size, self.env.num_actions)
         action_onehot.scatter_(1, action, 1)
@@ -370,12 +380,12 @@ class WorldModel:
         # Ref: https://arxiv.org/pdf/1911.12247 (Appendix C)
         # Metric:
         #   - Hits @ Rank K
-        #   - Mean Reciprocal Rank (MMR) 
+        #   - Mean Reciprocal Rank (MMR)
         dist_matrix = torch.cdist(x_hat, next_x, p=2)
         dist_matrix_diag = torch.diag(dist_matrix).unsqueeze(-1)
         dist_matrix_augmented = torch.cat([dist_matrix_diag, dist_matrix], dim=1)
         sorted_indices = torch.argsort(dist_matrix_augmented, dim=1, stable=True)
-        
+
         for i in range(len(transitions)):
             # Compute the rank of the ground truth
             rank = torch.where(sorted_indices[i] == 0)[0].item()
@@ -390,7 +400,7 @@ class WorldModel:
 
         for k in [1, 5, 10]:
             hits_at_k[k] /= len(transitions)
-        
+
         mmr /= len(transitions)
         return hits_at_k, mmr
 
@@ -412,7 +422,7 @@ class WorldModel:
             self.log_dir = os.path.join(log_dir, timestamp)
             # Create the log file
             os.makedirs(self.log_dir, exist_ok=True)
-            self.log_file = open(os.path.join(self.log_dir, "output.log"), 'w')
+            self.log_file = open(os.path.join(self.log_dir, "output.log"), "w")
             sys.stdout = self.log_file
             sys.stderr = self.log_file
             self.writer = SummaryWriter(log_dir=self.log_dir)
@@ -440,12 +450,13 @@ class WorldModel:
             if step % eval_every == 0:
                 self.evaluate(step)
 
-            self.learn(step, max_steps=max_steps, batch_size=batch_size, log_every=log_every)
+            self.learn(
+                step, max_steps=max_steps, batch_size=batch_size, log_every=log_every
+            )
 
         # Save the log DataFrame
         self.wm_df.to_csv(os.path.join(self.log_dir, "log.csv"), index=False)
-        
-    
+
     def q_learning(self, step, batch_size=32, gamma=0.9):
         state, action, next_state, reward, done = self.env.sample_batch_transition(
             batch_size=batch_size, enabled_invalid=True
@@ -508,7 +519,7 @@ class WorldModel:
             next_state = cur_state.copy()
             reward = -1
             done = False
-            
+
             if action == 0:
                 next_state[2] = (cur_state[2] + 1) % 4
             else:
@@ -523,7 +534,7 @@ class WorldModel:
                         done = True
                     next_state[0] = new_x
                     next_state[1] = new_y
-                
+
             total_reward += reward
             cur_state = next_state
             if done:
@@ -548,17 +559,19 @@ class WorldModel:
 
         self.dqn_df.to_csv(os.path.join(self.log_dir, "dqn_log.csv"), index=False)
 
+
 class Arrow3D(FancyArrowPatch):
     def __init__(self, xs, ys, zs, *args, **kwargs):
-        super().__init__((0,0), (0,0), *args, **kwargs)
+        super().__init__((0, 0), (0, 0), *args, **kwargs)
         self._verts3d = xs, ys, zs
 
     def do_3d_projection(self, renderer=None):
         xs3d, ys3d, zs3d = self._verts3d
         xs, ys, zs = proj3d.proj_transform(xs3d, ys3d, zs3d, self.axes.M)
-        self.set_positions((xs[0],ys[0]),(xs[1],ys[1]))
+        self.set_positions((xs[0], ys[0]), (xs[1], ys[1]))
 
         return np.min(zs)
+
 
 class MiniGridEnvV2:
     def __init__(self, size=5, seed=42, pct_transitions_disabled=0.1):
@@ -570,13 +583,15 @@ class MiniGridEnvV2:
         self.goal_state = [size - 1, size - 1]  # [x, y, _]
         self.directions = ["N", "E", "S", "W"]
         self.seed = seed
-        random.seed(self.seed) # Fixed seed
+        random.seed(self.seed)  # Fixed seed
 
         self.all_states = self._get_all_states()
         self.valid_transitions = self._get_all_valid_transitions()
         print("Number of valid transitions: ", len(self.valid_transitions))
 
-        self.disabled_transition_indices = self._get_disabled_indices(pct_transitions_disabled=pct_transitions_disabled)
+        self.disabled_transition_indices = self._get_disabled_indices(
+            pct_transitions_disabled=pct_transitions_disabled
+        )
         self.disabled_transition = [
             self.valid_transitions[i] for i in self.disabled_transition_indices
         ]
@@ -621,7 +636,13 @@ class MiniGridEnvV2:
                         reward = 0
                         done = True
                     valid_transitions.append(
-                        ([x, y, direction], 0, [x, y, (direction + 1) % 4], reward, done)
+                        (
+                            [x, y, direction],
+                            0,
+                            [x, y, (direction + 1) % 4],
+                            reward,
+                            done,
+                        )
                     )
 
                 # Attempt to move forward
@@ -645,7 +666,13 @@ class MiniGridEnvV2:
                             done = False
 
                         valid_transitions.append(
-                            ([x, y, direction], 1, [new_x, new_y, direction], reward, done)
+                            (
+                                [x, y, direction],
+                                1,
+                                [new_x, new_y, direction],
+                                reward,
+                                done,
+                            )
                         )
                     else:
                         # If the agent tries to move out of bounds, it stays in the same position
@@ -698,7 +725,9 @@ class MiniGridEnvV2:
 
     def sample_batch_transition(self, batch_size=8, enabled_invalid=False):
         # Randomly sample a batch of transitions
-        sampled_transitions = self.sample_transition(k=batch_size, enabled_invalid=enabled_invalid)
+        sampled_transitions = self.sample_transition(
+            k=batch_size, enabled_invalid=enabled_invalid
+        )
         return self._convert_transitions_to_tensors(sampled_transitions)
 
     @torch.inference_mode()
@@ -717,7 +746,7 @@ class MiniGridEnvV2:
         ]
 
         fig = plt.figure(figsize=(8, 8), dpi=200)
-        ax = fig.add_subplot(111, projection='3d')
+        ax = fig.add_subplot(111, projection="3d")
         connectionstyle = "arc3, rad=-.3"
         connectionstyle2 = "arc3, rad=0"
         arrowstyle = "Simple, tail_width=0.5, head_width=3, head_length=5"
@@ -727,12 +756,25 @@ class MiniGridEnvV2:
         for state in self.all_states:
             x, y, direction = state
             color_id = (x + y) % len(colors)
-            abs_state = world_model.encoder(self._onehot_encode(state).unsqueeze(0)).detach()
-            ax.plot(abs_state[0, 0], abs_state[0, 1], abs_state[0, 2], 'o', color=colors[color_id], markersize=5)
+            abs_state = world_model.encoder(
+                self._onehot_encode(state).unsqueeze(0)
+            ).detach()
+            ax.plot(
+                abs_state[0, 0],
+                abs_state[0, 1],
+                abs_state[0, 2],
+                "o",
+                color=colors[color_id],
+                markersize=5,
+            )
 
             if (x, y) not in annotated_states:
                 ax.text(
-                    abs_state[0, 0], abs_state[0, 1], abs_state[0, 2], f"({x}, {y})", color='black'
+                    abs_state[0, 0],
+                    abs_state[0, 1],
+                    abs_state[0, 2],
+                    f"({x}, {y})",
+                    color="black",
                 )
                 annotated_states.append((x, y))
 
@@ -744,12 +786,23 @@ class MiniGridEnvV2:
                 else:
                     next_state[0] += self.move_actions[next_state[2]][0]
                     next_state[1] += self.move_actions[next_state[2]][1]
-                    if next_state[0] < 0 or next_state[0] >= self.size or next_state[1] < 0 or next_state[1] >= self.size:
+                    if (
+                        next_state[0] < 0
+                        or next_state[0] >= self.size
+                        or next_state[1] < 0
+                        or next_state[1] >= self.size
+                    ):
                         continue
-                
+
                 reward = 0 if next_state[:2] == self.goal_state else -1
                 done = True if reward == 0 else False
-                is_unseen = ((state, a, next_state, reward, done) in self.disabled_transition)
+                is_unseen = (
+                    state,
+                    a,
+                    next_state,
+                    reward,
+                    done,
+                ) in self.disabled_transition
                 action_onehot = torch.zeros(1, self.num_actions)
                 action_onehot[0, a] = 1
                 d = world_model.transition_model(abs_state, action_onehot).detach()
@@ -757,18 +810,20 @@ class MiniGridEnvV2:
 
                 # Draw the arrow
                 a = Arrow3D(
-                    [abs_state[0, 0], pred_next_state[0, 0]], 
-                    [abs_state[0, 1], pred_next_state[0, 1]], 
-                    [abs_state[0, 2], pred_next_state[0, 2]], 
+                    [abs_state[0, 0], pred_next_state[0, 0]],
+                    [abs_state[0, 1], pred_next_state[0, 1]],
+                    [abs_state[0, 2], pred_next_state[0, 2]],
                     connectionstyle=connectionstyle2,
-                    linestyle=unseen_transtion_linestyle if is_unseen else 'solid',
-                    color='red' if is_unseen else 'black',
+                    linestyle=unseen_transtion_linestyle if is_unseen else "solid",
+                    color="red" if is_unseen else "black",
                     mutation_scale=5,
                 )
                 ax.add_artist(a)
 
         plt.tight_layout()
-        plt.savefig(os.path.join(world_model.log_dir, f"latent_{cur_step}.pdf"), dpi=200)
+        plt.savefig(
+            os.path.join(world_model.log_dir, f"latent_{cur_step}.pdf"), dpi=200
+        )
 
 
 def main(
@@ -788,13 +843,16 @@ def main(
     dqn_steps=100000,
     log_dir="logs/minigrid_v2_generalization",
 ):
-    env = MiniGridEnvV2(size=size, seed=42, pct_transitions_disabled=pct_transitions_disabled)
+    env = MiniGridEnvV2(
+        size=size, seed=42, pct_transitions_disabled=pct_transitions_disabled
+    )
     disabled_indicies = env.disabled_transition_indices
-    print(f"Number of disabled transitions: {len(disabled_indicies)}/{len(env.valid_transitions)}")
+    print(
+        f"Number of disabled transitions: {len(disabled_indicies)}/{len(env.valid_transitions)}"
+    )
     for i in disabled_indicies:
         state, action, next_state, reward, done = env.valid_transitions[i]
         print(state, action, next_state, reward, done)
-
 
     set_seed(seed)
     world_model = WorldModel(
@@ -820,7 +878,7 @@ def main(
         batch_size=batch_size,
         gamma=gamma,
     )
-    
+
 
 if __name__ == "__main__":
     from fire import Fire

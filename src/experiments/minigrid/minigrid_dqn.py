@@ -26,30 +26,31 @@ from mpl_toolkits.mplot3d import proj3d
 # plt.rcParams['font.family'] = 'serif'
 
 # Adjust rcParams for custom background colors
-plt.rcParams['figure.facecolor'] = '#ffffff'  # White for figure background
-plt.rcParams['axes.facecolor'] = '#ffffff'    # White for axes background
-plt.rcParams['axes.edgecolor'] = 'black'      # Black border around axes
-plt.rcParams['grid.color'] = '#d3d3d3'        # Light gray grid lines
-plt.rcParams['grid.alpha'] = 0.8  
+plt.rcParams["figure.facecolor"] = "#ffffff"  # White for figure background
+plt.rcParams["axes.facecolor"] = "#ffffff"  # White for axes background
+plt.rcParams["axes.edgecolor"] = "black"  # Black border around axes
+plt.rcParams["grid.color"] = "#d3d3d3"  # Light gray grid lines
+plt.rcParams["grid.alpha"] = 0.8
 
-plt.rcParams['lines.linewidth'] = 0.5
-plt.rcParams['axes.edgecolor'] = 'black'
-plt.rcParams['axes.linewidth'] = 0.5
+plt.rcParams["lines.linewidth"] = 0.5
+plt.rcParams["axes.edgecolor"] = "black"
+plt.rcParams["axes.linewidth"] = 0.5
 # Set global font size and weight
-plt.rcParams['font.size'] = 22 # Set font size
-plt.rcParams['font.weight'] = 'bold'  # Set font weight to bold
+plt.rcParams["font.size"] = 22  # Set font size
+plt.rcParams["font.weight"] = "bold"  # Set font weight to bold
 
 # Apply to axes titles, labels, and ticks
-plt.rcParams['axes.titlesize'] = 24
-plt.rcParams['axes.titleweight'] = 'bold'
-plt.rcParams['axes.labelsize'] = 22
-plt.rcParams['axes.labelweight'] = 'bold'
-plt.rcParams['xtick.labelsize'] = 22
-plt.rcParams['ytick.labelsize'] = 22
+plt.rcParams["axes.titlesize"] = 24
+plt.rcParams["axes.titleweight"] = "bold"
+plt.rcParams["axes.labelsize"] = 22
+plt.rcParams["axes.labelweight"] = "bold"
+plt.rcParams["xtick.labelsize"] = 22
+plt.rcParams["ytick.labelsize"] = 22
 
 # Apply to figure titles
-plt.rcParams['figure.titlesize'] = 20
-plt.rcParams['figure.titleweight'] = 'bold'
+plt.rcParams["figure.titlesize"] = 20
+plt.rcParams["figure.titleweight"] = "bold"
+
 
 def set_seed(seed):
     # random.seed(seed)
@@ -102,7 +103,7 @@ class TransitionModel(nn.Module):
         x = self.fc2(x)
         return x
 
-        
+
 class QNetwork(nn.Module):
     def __init__(self, input_dim, hidden_dim, output_dim):
         super(QNetwork, self).__init__()
@@ -167,7 +168,7 @@ class WorldModel:
             momentum=momentum,
             weight_decay=weight_decay,
         )
-        
+
         self.q_network = QNetwork(
             input_dim=self.env.size * 2 + 4,
             hidden_dim=32,
@@ -285,7 +286,7 @@ class WorldModel:
         #     c, c[torch.randperm(batch_size)], C=4.0
         # )
         # entropy_loss += self._compute_entropy_loss(
-            # s, s[torch.randperm(batch_size)], C=4.0
+        # s, s[torch.randperm(batch_size)], C=4.0
         # )
         # entropy_loss += self._compute_entropy_loss(c, next_c, C=5.0)
         # entropy_loss += self._compute_entropy_loss(s[act1_indices], next_s[act1_indices], C=5.0)
@@ -344,10 +345,10 @@ class WorldModel:
 
         for param_group in self.encoder_optimizer.param_groups:
             param_group["lr"] = new_lr
-        
+
         linear_decay_scale = 1.0 - fraction_done * (1.0 - min_lr / self.transition_lr)
         new_lr = self.transition_lr * linear_decay_scale
-        
+
         for param_group in self.transition_optimizer.param_groups:
             param_group["lr"] = new_lr
 
@@ -363,10 +364,14 @@ class WorldModel:
                 "GradNorm/Transition", transition_grad_norm, cur_step
             )
 
-            eval_hits_at_k, eval_mmr = self._measure_performance(self.env.disabled_transition)
+            eval_hits_at_k, eval_mmr = self._measure_performance(
+                self.env.disabled_transition
+            )
             self.writer.add_scalar("Eval/MMR", eval_mmr, cur_step)
 
-            train_hits_at_k, train_mmr = self._measure_performance(self.env.enabled_transition)
+            train_hits_at_k, train_mmr = self._measure_performance(
+                self.env.enabled_transition
+            )
             self.writer.add_scalar("Train/MMR", train_mmr, cur_step)
 
             print(
@@ -377,21 +382,25 @@ class WorldModel:
             sys.stdout.flush()
 
             # Log to a DataFrame
-            new_row = pd.DataFrame([{
-                "Step": cur_step,
-                "Lr": new_lr,
-                "Loss": loss.item(),
-                "TransitionLoss": transition_loss.item(),
-                "EntropyLoss": entropy_loss.item(),
-                "IdentityLoss": identity_loss.item(),
-                "HypercubeLoss": hypercube_loss.item(),
-                "Train_MMR": train_mmr,
-                "Train_H@1": train_hits_at_k[1],
-                "Train_H@5": train_hits_at_k[5],
-                "Eval_MMR": eval_mmr,
-                "Eval_H@1": eval_hits_at_k[1],
-                "Eval_H@5": eval_hits_at_k[5],
-            }])
+            new_row = pd.DataFrame(
+                [
+                    {
+                        "Step": cur_step,
+                        "Lr": new_lr,
+                        "Loss": loss.item(),
+                        "TransitionLoss": transition_loss.item(),
+                        "EntropyLoss": entropy_loss.item(),
+                        "IdentityLoss": identity_loss.item(),
+                        "HypercubeLoss": hypercube_loss.item(),
+                        "Train_MMR": train_mmr,
+                        "Train_H@1": train_hits_at_k[1],
+                        "Train_H@5": train_hits_at_k[5],
+                        "Eval_MMR": eval_mmr,
+                        "Eval_H@1": eval_hits_at_k[1],
+                        "Eval_H@5": eval_hits_at_k[5],
+                    }
+                ]
+            )
 
             self.wm_df = pd.concat([self.wm_df, new_row], ignore_index=True)
 
@@ -446,12 +455,12 @@ class WorldModel:
         # Ref: https://arxiv.org/pdf/1911.12247 (Appendix C)
         # Metric:
         #   - Hits @ Rank K
-        #   - Mean Reciprocal Rank (MMR) 
+        #   - Mean Reciprocal Rank (MMR)
         dist_matrix = torch.cdist(x_hat, next_x, p=2)
         dist_matrix_diag = torch.diag(dist_matrix).unsqueeze(-1)
         dist_matrix_augmented = torch.cat([dist_matrix_diag, dist_matrix], dim=1)
         sorted_indices = torch.argsort(dist_matrix_augmented, dim=1, stable=True)
-        
+
         for i in range(len(transitions)):
             # Compute the rank of the ground truth
             rank = torch.where(sorted_indices[i] == 0)[0].item()
@@ -466,7 +475,7 @@ class WorldModel:
 
         for k in [1, 5, 10]:
             hits_at_k[k] /= len(transitions)
-        
+
         mmr /= len(transitions)
         return hits_at_k, mmr
 
@@ -487,7 +496,7 @@ class WorldModel:
             self.log_dir = os.path.join(log_dir, timestamp)
             # Create the log file
             os.makedirs(self.log_dir, exist_ok=True)
-            self.log_file = open(os.path.join(self.log_dir, "output.log"), 'w')
+            self.log_file = open(os.path.join(self.log_dir, "output.log"), "w")
             sys.stdout = self.log_file
             sys.stderr = self.log_file
             self.writer = SummaryWriter(log_dir=self.log_dir)
@@ -515,7 +524,9 @@ class WorldModel:
             if step % eval_every == 0:
                 self.evaluate(step)
 
-            self.learn(step, max_steps=max_steps, batch_size=batch_size, log_every=log_every)
+            self.learn(
+                step, max_steps=max_steps, batch_size=batch_size, log_every=log_every
+            )
 
         if log_dir is not None:
             self.log_file.close()
@@ -523,7 +534,7 @@ class WorldModel:
 
             # Save the log DataFrame
             self.wm_df.to_csv(os.path.join(self.log_dir, "log.csv"), index=False)
-    
+
     def q_learning(self, step, batch_size=32, gamma=0.9):
         state, action, next_state, reward, done = self.env.sample_batch_transition(
             batch_size=batch_size
@@ -581,7 +592,7 @@ class WorldModel:
             next_state = cur_state.copy()
             reward = -1
             done = False
-            
+
             if action == 0:
                 next_state[2] = (cur_state[2] + 1) % 4
             else:
@@ -596,7 +607,7 @@ class WorldModel:
                         done = True
                     next_state[0] = new_x
                     next_state[1] = new_y
-                
+
             total_reward += reward
             cur_state = next_state
             if done:
@@ -642,13 +653,15 @@ class MiniGridEnvV2:
         self.goal_state = [size - 1, size - 1]  # [x, y, _]
         self.directions = ["N", "E", "S", "W"]
         self.seed = seed
-        random.seed(self.seed) # Fixed seed
+        random.seed(self.seed)  # Fixed seed
 
         self.all_states = self._get_all_states()
         self.valid_transitions = self._get_all_valid_transitions()
         print("Number of valid transitions: ", len(self.valid_transitions))
 
-        self.disabled_transition_indices = self._get_disabled_indices(pct_transitions_disabled=pct_transitions_disabled)
+        self.disabled_transition_indices = self._get_disabled_indices(
+            pct_transitions_disabled=pct_transitions_disabled
+        )
         self.disabled_transition = [
             self.valid_transitions[i] for i in self.disabled_transition_indices
         ]
@@ -693,7 +706,13 @@ class MiniGridEnvV2:
                         reward = 0
                         done = True
                     valid_transitions.append(
-                        ([x, y, direction], 0, [x, y, (direction + 1) % 4], reward, done)
+                        (
+                            [x, y, direction],
+                            0,
+                            [x, y, (direction + 1) % 4],
+                            reward,
+                            done,
+                        )
                     )
 
                 # Attempt to move forward
@@ -717,7 +736,13 @@ class MiniGridEnvV2:
                             done = False
 
                         valid_transitions.append(
-                            ([x, y, direction], 1, [new_x, new_y, direction], reward, done)
+                            (
+                                [x, y, direction],
+                                1,
+                                [new_x, new_y, direction],
+                                reward,
+                                done,
+                            )
                         )
                     else:
                         # If the agent tries to move out of bounds, it stays in the same position
@@ -806,7 +831,9 @@ class MiniGridEnvV2:
                 ax[i, j].axhline(y=0, color="black", linestyle="-")
                 ax[i, j].axvline(x=0, color="black", linestyle="-")
                 ax[i, j].axvline(x=2 * np.pi, color="black", linestyle="--")
-                ax[i, j].text(2 * np.pi - 0.4, 0.1, r"$x=2*\pi$", rotation=90, fontsize=12)
+                ax[i, j].text(
+                    2 * np.pi - 0.4, 0.1, r"$x=2*\pi$", rotation=90, fontsize=12
+                )
                 color_id = (i + j) % len(colors)
 
                 cur_z = []
@@ -913,7 +940,7 @@ class MiniGridEnvV2:
                     d[0, 2],
                     alpha=1,
                     head_width=0.03,
-                    head_length=0.05,  
+                    head_length=0.05,
                     linewidth=2,
                     color=(
                         "red"
@@ -942,13 +969,16 @@ def main(
     q_lr=1e-4,
     log_dir="logs/minigrid_v2_generalization",
 ):
-    env = MiniGridEnvV2(size=size, seed=42, pct_transitions_disabled=pct_transitions_disabled)
+    env = MiniGridEnvV2(
+        size=size, seed=42, pct_transitions_disabled=pct_transitions_disabled
+    )
     disabled_indicies = env.disabled_transition_indices
-    print(f"Number of disabled transitions: {len(disabled_indicies)}/{len(env.valid_transitions)}")
+    print(
+        f"Number of disabled transitions: {len(disabled_indicies)}/{len(env.valid_transitions)}"
+    )
     for i in disabled_indicies:
         state, action, next_state, reward, done = env.valid_transitions[i]
         print(state, action, next_state, reward, done)
-
 
     set_seed(seed)
     world_model = WorldModel(
@@ -974,7 +1004,7 @@ def main(
         batch_size=batch_size,
         gamma=gamma,
     )
-    
+
 
 if __name__ == "__main__":
     from fire import Fire
