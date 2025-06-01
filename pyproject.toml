@@ -1,0 +1,29 @@
+[build-system]
+requires      = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name            = "wm-group-latents"
+version         = "1.0.0"
+description     = "Source code for Learning Abstract World Models with a Group-Structured Latent Space"
+readme          = "README.md"
+requires-python = ">=3.8"
+authors         = [{name="Nguyen-Khanh Vu", email="ngkhanhvu207@gmail.com"}]
+dependencies = [
+    "fire",
+    "pandas",
+    "matplotlib",
+    "scikit-learn",
+    "jupyterlab",
+    "tqdm",
+    "torch>=2.5.1"
+]
+
+[project.optional-dependencies]
+dev = [
+  "black",
+  "isort",
+]
+
+[tool.setuptools.packages.find]
+where = ["."] 
