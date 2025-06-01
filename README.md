@@ -24,7 +24,7 @@ pip install -e .
 Optionally, you can install the development dependencies:
 
 ```bash
-pip install -e .[dev]
+pip install -e ".[dev]"
 ```
 
 ## Experiments
