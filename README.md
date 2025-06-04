@@ -1,6 +1,6 @@
 # Learning Abstract World Models with a Group-Structured Latent Space
 
-This repository contains the source code for the paper "Learning Abstract World Models with a Group-Structured Latent Space". The code is organized into several directories, each containing experiments related to different environments.
+This repository contains the source code for the paper ["Learning Abstract World Models with a Group-Structured Latent Space"](https://arxiv.org/abs/2506.01529). The code is organized into several directories, each containing experiments related to different environments.
 
 ## Getting started
 
@@ -36,3 +36,15 @@ The following directories contain the source code for the experiments:
 - [src/experiments/vizdoom](src/experiments/vizdoom): Experiments related to the `vizdoom` environment.
 
 ## Citations
+
+```bibtex
+@misc{delliaux2025learningabstractworldmodels,
+      title={Learning Abstract World Models with a Group-Structured Latent Space}, 
+      author={Thomas Delliaux and Nguyen-Khanh Vu and Vincent François-Lavet and Elise van der Pol and Emmanuel Rachelson},
+      year={2025},
+      eprint={2506.01529},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2506.01529}, 
+}
+```
