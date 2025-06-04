@@ -1,6 +1,6 @@
 # Learning Abstract World Models with a Group-Structured Latent Space
 
-This repository contains the source code for the paper ["Learning Abstract World Models with a Group-Structured Latent Space"](https://arxiv.org/abs/2506.01529). The code is organized into several directories, each containing experiments related to different environments.
+This repository contains the source code for the paper ["Learning Abstract World Models with a Group-Structured Latent Space" by Delliaux et al. 2025](https://arxiv.org/abs/2506.01529). The code is organized into several directories, each containing experiments related to different environments.
 
 ## Getting started
 
